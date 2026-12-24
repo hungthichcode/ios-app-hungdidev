@@ -10,6 +10,8 @@ struct MyApp: App {
             TabView {
                 StickerView()
                     .tabItem { Label("Sticker", systemImage: "face.smiling") }
+                RingtoneView()
+                    .tabItem { Label("Chuông", systemImage: "bell") }
                 HistoryView()
                     .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
             }
