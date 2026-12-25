@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import UniformTypeIdentifiers
 
 // Cắt tối đa 29.9 giây và tăng độ to
 func boost(_ source: URL, start: Double, gain: Double) throws -> URL {
@@ -66,22 +67,26 @@ struct RingtoneView: View {
                 Text(message)
             }
             .navigationTitle("Nhạc chuông")
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.audio]) { picked in
-                guard let url = try? picked.get() else { return }
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let copy = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("goc-" + url.lastPathComponent)
-                try? FileManager.default.removeItem(at: copy)
-                do {
-                    try FileManager.default.copyItem(at: url, to: copy)
-                    source = copy
-                    result = nil
-                    message = ""
-                } catch {
-                    message = "Không mở được file"
-                }
+            .sheet(isPresented: $picking) {
+                AudioPicker { url in open(url) }
             }
+        }
+    }
+
+    func open(_ url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let copy = FileManager.default.temporaryDirectory
+            .appendingPathComponent("goc-" + url.lastPathComponent)
+        do {
+            try? FileManager.default.removeItem(at: copy)
+            try FileManager.default.copyItem(at: url, to: copy)
+            source = copy
+            result = nil
+            start = 0
+            message = ""
+        } catch {
+            message = "Không mở được file: \(error.localizedDescription)"
         }
     }
 
@@ -95,7 +100,31 @@ struct RingtoneView: View {
             player?.play()
             message = ""
         } catch {
-            message = "Lỗi: thử chọn giây bắt đầu nhỏ hơn hoặc file khác"
+            message = "Lỗi: \(error.localizedDescription)"
+        }
+    }
+}
+
+// asCopy: iOS tự chép file vào app trước khi trả về
+struct AudioPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.audio], asCopy: true)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first { onPick(url) }
         }
     }
 }
