@@ -81,6 +81,7 @@ struct HistoryView: View {
                     }
                 }
             }
+            .themed()
             .navigationTitle("Lịch sử")
             .toolbar {
                 Button("Xoá tất cả", role: .destructive) { confirm = true }

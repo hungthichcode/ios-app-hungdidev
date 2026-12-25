@@ -79,6 +79,7 @@ struct StickerView: View {
                 }
                 Text(message)
             }
+            .themed()
             .navigationTitle("Sticker")
             .onChange(of: item) { picked in load(picked) }
             .onChange(of: color) { _ in render() }

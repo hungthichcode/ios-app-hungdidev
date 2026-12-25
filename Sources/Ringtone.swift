@@ -23,10 +23,25 @@ func boost(_ source: URL, start: Double, gain: Double) throws -> URL {
     for c in 0..<channels {
         for i in 0..<frames { peak = max(peak, abs(data[c][i])) }
     }
-    // Chuẩn hoá rồi nén mềm để to hơn mà ít rè
-    let g = Float(gain)
+    // Limiter: giảm âm lượng mượt ở đỉnh thay vì cắt méo sóng
+    let g = Float(gain) / peak
+    var level = [Float](repeating: 1, count: frames)
+    for i in 0..<frames {
+        var top: Float = 0
+        for c in 0..<channels { top = max(top, abs(data[c][i]) * g) }
+        if top > 0.9 { level[i] = 0.9 / top }
+    }
+    // hạ trước đỉnh 5 ms, nhả sau đỉnh 150 ms
+    let attack = Float(exp(-1 / (0.005 * rate)))
+    let release = Float(exp(-1 / (0.15 * rate)))
+    for i in stride(from: frames - 2, through: 0, by: -1) {
+        level[i] = min(level[i], 1 - (1 - level[i + 1]) * attack)
+    }
+    for i in stride(from: 1, to: frames, by: 1) {
+        level[i] = min(level[i], 1 - (1 - level[i - 1]) * release)
+    }
     for c in 0..<channels {
-        for i in 0..<frames { data[c][i] = 0.95 * tanh(g * data[c][i] / peak) / tanh(g) }
+        for i in 0..<frames { data[c][i] *= g * level[i] }
     }
 
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("NhacChuong.m4a")
@@ -34,7 +49,8 @@ func boost(_ source: URL, start: Double, gain: Double) throws -> URL {
     let output = try AVAudioFile(forWriting: url, settings: [
         AVFormatIDKey: kAudioFormatMPEG4AAC,
         AVSampleRateKey: rate,
-        AVNumberOfChannelsKey: channels
+        AVNumberOfChannelsKey: channels,
+        AVEncoderBitRateKey: 96000 * channels
     ], commonFormat: .pcmFormatFloat32, interleaved: false)
     try output.write(from: buffer)
     return url
@@ -45,7 +61,7 @@ struct RingtoneView: View {
     @State private var source: URL?
     @State private var result: URL?
     @State private var start = 0.0
-    @State private var gain = 3.0
+    @State private var gain = 2.0
     @State private var player: AVAudioPlayer?
     @State private var message = ""
 
@@ -56,8 +72,8 @@ struct RingtoneView: View {
                 if let source {
                     Text(source.lastPathComponent)
                     Stepper("Bắt đầu từ giây \(Int(start))", value: $start, in: 0...600, step: 5)
-                    Text("Độ boost: \(Int(gain))")
-                    Slider(value: $gain, in: 1...8, step: 1)
+                    Text("Độ boost: \(String(format: "%.1f", gain))")
+                    Slider(value: $gain, in: 1...5, step: 0.5)
                     Button("Tạo và nghe thử") { create(source) }
                 }
                 if let result {
@@ -66,6 +82,7 @@ struct RingtoneView: View {
                 }
                 Text(message)
             }
+            .themed()
             .navigationTitle("Nhạc chuông")
             .sheet(isPresented: $picking) {
                 AudioPicker { url in open(url) }

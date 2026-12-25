@@ -7,9 +7,10 @@ targets:
     sources: [Sources]
     scheme: {}
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: com.tencuaban.myapp
+      PRODUCT_BUNDLE_IDENTIFIER: com.hungdev.iosapp
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       MARKETING_VERSION: "1.0"
       CURRENT_PROJECT_VERSION: 1
       INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Lưu sticker vào Ảnh"
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

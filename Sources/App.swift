@@ -4,6 +4,7 @@ import SwiftUI
 struct MyApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
+    @AppStorage("theme") private var theme = Theme.system
 
     var body: some Scene {
         WindowGroup {
@@ -14,7 +15,11 @@ struct MyApp: App {
                     .tabItem { Label("Chuông", systemImage: "bell") }
                 HistoryView()
                     .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
+                ThemeView()
+                    .tabItem { Label("Giao diện", systemImage: "paintpalette") }
             }
+            .tint(theme.accent)
+            .preferredColorScheme(theme.scheme)
             .environmentObject(store)
             .onAppear { store.capture() }
             .onChange(of: phase) { newPhase in
