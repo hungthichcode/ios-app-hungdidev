@@ -68,6 +68,7 @@ struct RingtoneView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { Text("Chọn file nhạc, chỉnh mức boost, nghe thử rồi đặt làm chuông. Tối đa 30 giây.").font(.footnote).foregroundColor(.secondary) }
                 Button("Chọn file nhạc") { picking = true }
                 if let source {
                     Text(source.lastPathComponent)

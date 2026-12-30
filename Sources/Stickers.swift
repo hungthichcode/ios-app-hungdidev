@@ -54,6 +54,7 @@ struct StickerView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { Text("Chọn ảnh để xoá nền, thêm viền, rồi chia sẻ hoặc lưu.").font(.footnote).foregroundColor(.secondary) }
                 PhotosPicker("Chọn ảnh", selection: $item, matching: .images)
                 if let png, let image = UIImage(data: png) {
                     Image(uiImage: image).resizable().scaledToFit()

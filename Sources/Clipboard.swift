@@ -19,9 +19,11 @@ final class Store: ObservableObject {
         }
     }
 
-    // Tự xoá mục cũ hơn 10 ngày
+    // Số ngày lưu, 0 = vĩnh viễn
     func prune() {
-        let limit = Date().addingTimeInterval(-10 * 86400)
+        let days = UserDefaults.standard.integer(forKey: "retention")
+        guard days > 0 else { return }
+        let limit = Date().addingTimeInterval(-Double(days) * 86400)
         clips.removeAll { ($0.date ?? Date()) < limit }
     }
 
@@ -51,27 +53,34 @@ final class Store: ObservableObject {
 
 struct HistoryView: View {
     @EnvironmentObject var store: Store
-    @State private var days = 10
+    @AppStorage("retention") private var retention = 0
     @State private var confirm = false
-
-    var shown: [Clip] {
-        let limit = Date().addingTimeInterval(-Double(days) * 86400)
-        return store.clips.filter { ($0.date ?? Date()) >= limit }
-    }
+    @State private var copied: UUID?
 
     var body: some View {
         NavigationStack {
             List {
-                Stepper("Xem trong \(days) ngày", value: $days, in: 1...10)
+                Section { Text("Copy ở đâu đó rồi mở app để lưu. Chạm 1 lần để copy lại, vuốt trái để xoá.").font(.footnote).foregroundColor(.secondary) }
+                Picker("Lưu trữ", selection: $retention) {
+                    ForEach([1, 3, 7, 10, 30], id: \.self) { Text("\($0) ngày").tag($0) }
+                    Text("Vĩnh viễn").tag(0)
+                }
+                .onChange(of: retention) { _ in store.prune() }
                 PasteButton(payloadType: String.self) { items in
                     DispatchQueue.main.async { items.forEach { store.add($0) } }
                 }
-                ForEach(shown) { clip in
-                    Button { store.copy(clip.text) } label: {
+                ForEach(store.clips) { clip in
+                    Button {
+                        store.copy(clip.text)
+                        copied = clip.id
+                    } label: {
                         VStack(alignment: .leading) {
                             Text(clip.text).lineLimit(3).foregroundColor(.primary)
                             Text(clip.date ?? Date(), style: .date)
                                 .font(.caption).foregroundColor(.secondary)
+                            if copied == clip.id {
+                                Label("Đã copy", systemImage: "checkmark").font(.caption)
+                            }
                         }
                     }
                     .swipeActions {

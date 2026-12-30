@@ -69,18 +69,30 @@ struct ThemeView: View {
 
     var body: some View {
         NavigationStack {
-            List(Theme.allCases) { item in
-                Button { theme = item } label: {
-                    HStack {
-                        Circle().fill(item.accent).frame(width: 28, height: 28)
-                        Text(item.name).foregroundColor(.primary)
-                        Spacer()
-                        if item == theme { Image(systemName: "checkmark") }
+            List {
+                Section { Text("Chọn giao diện cho app và xem thông tin nhà phát triển.")
+                    .font(.footnote).foregroundColor(.secondary) }
+                Section("Giao diện") {
+                    ForEach(Theme.allCases) { item in
+                        Button { theme = item } label: {
+                            HStack {
+                                Circle().fill(item.accent).frame(width: 28, height: 28)
+                                Text(item.name).foregroundColor(.primary)
+                                Spacer()
+                                if item == theme { Image(systemName: "checkmark") }
+                            }
+                        }
                     }
+                }
+                Section("About Dev") {
+                    LabeledContent("Nhà phát triển", value: "HungDev")
+                    LabeledContent("Bundle ID", value: Bundle.main.bundleIdentifier ?? "")
+                    LabeledContent("Phiên bản", value: "1.0")
+                    LabeledContent("iOS", value: UIDevice.current.systemVersion)
                 }
             }
             .themed()
-            .navigationTitle("Giao diện")
+            .navigationTitle("Cài đặt")
         }
     }
 }
